@@ -61,15 +61,29 @@ jobs:
         with:
           gradle-version: 9.3.1
 
-      - name: Decode Firebase google-services.json
+      - name: Configure .env with Firebase REST credentials
         env:
           GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
         run: |
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            cp .env.example .env
+          fi
+          touch .env
+
           if [ -n "${GOOGLE_SERVICES_JSON_B64}" ]; then
-            printf '%s' "${GOOGLE_SERVICES_JSON_B64}" | tr -d '\r\n' | base64 --decode > app/google-services.json
-          elif [ ! -f app/google-services.json ]; then
-            echo "::error::Missing GOOGLE_SERVICES_JSON_B64 secret (note: fork PRs do not receive repository secrets)."
-            exit 1
+            GS_JSON=$(printf '%s' "${GOOGLE_SERVICES_JSON_B64}" | tr -d '\r\n' | base64 --decode)
+            PROJECT_ID=$(printf '%s' "$GS_JSON" | jq -r '.project_info.project_id // empty')
+            API_KEY=$(printf '%s' "$GS_JSON" | jq -r '[.client[]? | select(.client_info.android_client_info.package_name == "com.brotherbridge.wwfhgt") | .api_key[0].current_key][0] // .client[0].api_key[0].current_key // empty')
+
+            if [ -z "$PROJECT_ID" ] || [ -z "$API_KEY" ]; then
+              echo "::error::Failed to extract project_id or api_key from GOOGLE_SERVICES_JSON_B64."
+              exit 1
+            fi
+
+            sed -i '/^FIREBASE_PROJECT_ID=/d;/^FIREBASE_API_KEY=/d' .env
+            printf '\nFIREBASE_PROJECT_ID=%s\nFIREBASE_API_KEY=%s\n' "$PROJECT_ID" "$API_KEY" >> .env
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON_B64 not set (expected on fork PRs); building with telemetry disabled."
           fi
 
       - name: Prepare debug keystore
@@ -86,12 +100,6 @@ jobs:
               -keysize 2048 \
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
-          fi
-
-      - name: Ensure .env exists for Secrets Gradle Plugin
-        run: |
-          if [ ! -f .env ] && [ -f .env.example ]; then
-            cp .env.example .env
           fi
 
       - name: Build Debug APK
@@ -135,7 +143,7 @@ jobs:
         with:
           gradle-version: 9.3.1
 
-      - name: Validate secrets and decode Firebase + Release Keystore
+      - name: Validate secrets, decode Release Keystore, and configure .env
         env:
           GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -151,14 +159,24 @@ jobs:
             exit 1
           fi
 
-          printf '%s' "${GOOGLE_SERVICES_JSON_B64}" | tr -d '\r\n' | base64 --decode > app/google-services.json
           printf '%s' "${RELEASE_KEYSTORE_BASE64}" | tr -d '\r\n' | base64 --decode > "${GITHUB_WORKSPACE}/my-upload-key.jks"
 
-      - name: Ensure .env exists for Secrets Gradle Plugin
-        run: |
           if [ ! -f .env ] && [ -f .env.example ]; then
             cp .env.example .env
           fi
+          touch .env
+
+          GS_JSON=$(printf '%s' "${GOOGLE_SERVICES_JSON_B64}" | tr -d '\r\n' | base64 --decode)
+          PROJECT_ID=$(printf '%s' "$GS_JSON" | jq -r '.project_info.project_id // empty')
+          API_KEY=$(printf '%s' "$GS_JSON" | jq -r '[.client[]? | select(.client_info.android_client_info.package_name == "com.brotherbridge.wwfhgt") | .api_key[0].current_key][0] // .client[0].api_key[0].current_key // empty')
+
+          if [ -z "$PROJECT_ID" ] || [ -z "$API_KEY" ]; then
+            echo "::error::Failed to extract project_id or api_key from GOOGLE_SERVICES_JSON_B64."
+            exit 1
+          fi
+
+          sed -i '/^FIREBASE_PROJECT_ID=/d;/^FIREBASE_API_KEY=/d' .env
+          printf '\nFIREBASE_PROJECT_ID=%s\nFIREBASE_API_KEY=%s\n' "$PROJECT_ID" "$API_KEY" >> .env
 
       - name: Build Release APK
         env:
