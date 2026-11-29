@@ -97,6 +97,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.example.model.PrintJobStatus
 import com.example.model.PrinterConnectionMode
 import com.example.model.RecentScansSortBy
@@ -104,6 +105,8 @@ import com.example.model.RecentScansViewMode
 import com.example.scanner.ScanShareHelper
 import com.example.service.PrintJobForegroundService
 import com.example.service.ScanBackgroundService
+import com.example.telemetry.TelemetryManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.example.ui.PrintBridgeViewModel
 import com.example.ui.ScanPhase
@@ -147,6 +150,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        lifecycleScope.launch(Dispatchers.IO) {
+            TelemetryManager.logFirstOpenIfNeeded(applicationContext)
+        }
         handleIncomingIntent(intent)
 
         setContent {
