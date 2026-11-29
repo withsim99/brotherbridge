@@ -5,9 +5,6 @@ plugins {
   alias(libs.plugins.secrets)
 }
 
-if (file("google-services.json").exists()) {
-  apply(plugin = "com.google.gms.google-services")
-}
 
 android {
   namespace = "com.example"
@@ -83,7 +80,7 @@ secrets {
 // This makes it easy to add them back in the future if needed.
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
-  implementation(platform(libs.firebase.bom))
+  //implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
   // implementation(libs.androidx.camera.camera2)
@@ -107,8 +104,8 @@ dependencies {
   // implementation(libs.coil.compose)
   // implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
-  implementation(libs.firebase.analytics)
-  implementation(libs.firebase.firestore)
+  //implementation(libs.firebase.analytics)
+  //implementation(libs.firebase.firestore)
 
   // Uncomment ALL FOUR of the following dependencies together to use Firebase Auth and Google
   // Sign-In via Credential Manager:
