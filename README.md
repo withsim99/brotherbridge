@@ -11,6 +11,13 @@
   </tr>
 </table>
 
+<p>
+  <a href="https://github.com/withsim99/brotherbridge/releases/download/v1.9.0/BrotherBridge.apk">
+    <img src="https://img.shields.io/badge/Download_APK-v1.9.0-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download BrotherBridge APK" />
+  </a></br>
+  <b><i>( download APP by clicking on above button )</i></b>
+</p>
+
 [![Gemini 4 Neon](https://img.shields.io/badge/Gemini%204%20Neon-18181B?style=for-the-badge&logo=googlegemini&logoColor=FF6B00)](https://aistudio.google.com/docs/models/gemini-4-neon)
 
 **Breathe new life into your old USB-only Brother printer & scanner using a spare Android phone.**
